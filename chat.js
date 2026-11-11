@@ -1,0 +1,191 @@
+// Conversation logic for the Telegram flow: keeps one draft per chat, applies edit commands, builds the caption.
+// No AI: plain rules. server.js calls handleChat() and supplies split() and render().
+
+const fs = require('fs');
+const path = require('path');
+
+const NAMED = {
+  beige: '#F1E6D3', cream: '#F7F0E3', sand: '#E8D9BF', white: '#FFFFFF', black: '#111111', brown: '#5B3A22',
+  'burnt orange': '#C4561B', 'rose gold': '#B76E79', rose: '#C97B84', blush: '#F7E6E1', orange: '#E8742A', terracotta: '#C4561B', rust: '#B7410E', mustard: '#D49A1F', olive: '#6B7A3A',
+  green: '#2F7D4F', 'dark green': '#1F4D36', teal: '#0B7A75', navy: '#13203A', blue: '#2F5FA8', red: '#B3261E', pink: '#D86A8C', purple: '#6B4FA3', grey: '#6B6B6B', gray: '#6B6B6B',
+};
+const ICON_NAMES = ['mail', 'folder', 'doc', 'calendar', 'clock', 'check', 'shield', 'receipt', 'coins', 'bell', 'users', 'chart', 'lock', 'sliders', 'search', 'chat', 'bolt', 'sync', 'target', 'phone', 'warning', 'scale', 'building', 'list', 'arrow'];
+const SIZE_NAMES = ['portrait', 'square', 'story'];
+const DESIGN_NAMES = ['classic', 'minimal', 'cartoon', 'bold'];
+const THEME_NAMES = ['dark', 'light', 'teal', 'sand', 'terracotta'];
+const TTL = 24 * 3600 * 1000;
+
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const HELP = `<b>How to edit before rendering</b>
+<code>ok</code> render the slides
+<code>3: New title | New body text</code> change slide 3 (without the | it changes the main text only)
+<code>delete 4</code> remove slide 4
+<code>move 5 to 2</code> reorder
+<code>add after 3: Title | Body</code> insert a slide
+<code>icon 3 bell</code> pick an icon (${ICON_NAMES.join(', ')})
+<code>bg beige</code> and <code>accent burnt orange</code> change colours (a name or #RRGGBB)
+<code>design cartoon</code> change the whole look: classic, minimal, cartoon or bold (<code>theme reset</code> uses that design's own colours)
+<code>style a</code> to <code>style f</code>, a style name, or <code>style random</code> (a sonwailabs default, b beigerose, c blushorange, d rosegold, e espresso, f terracotta)
+<code>sizes portrait square story</code> choose sizes (or <code>sizes all</code>)
+<code>cancel</code> drop this draft
+Send a new full post at any time to start again.`;
+
+// ---------- draft storage ----------
+function makeStore(dir) {
+  const file = dir ? path.join(dir, 'drafts.json') : null;
+  let data = {};
+  try { if (file && fs.existsSync(file)) data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { data = {}; }
+  const save = () => { try { if (file) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(data)); } } catch (e) { console.error('could not save drafts:', e.message); } };
+  return {
+    get(id) { const d = data[id]; if (d && Date.now() - d.updated > TTL) { delete data[id]; save(); return null; } return d || null; },
+    set(id, d) { d.updated = Date.now(); data[id] = d; save(); },
+    del(id) { delete data[id]; save(); },
+  };
+}
+
+// ---------- caption ----------
+const TAGS = [
+  [/automat|workflow|repeat/i, '#automation'], [/\bai\b|artificial/i, '#AI'], [/law|legal|solicitor|attorney|matter/i, '#legaltech'],
+  [/crm|client record|enquir|intake/i, '#CRM'], [/small (business|firm)|team/i, '#smallbusiness'], [/invoice|billing|time entr/i, '#billing'],
+  [/deadline|calendar|reminder/i, '#productivity'], [/email|inbox/i, '#email'], [/privacy|confidential|security|audit/i, '#dataprivacy'],
+];
+function makeCaption(post) {
+  const lines = post.replace(/\r/g, '').split('\n');
+  let n = 0;
+  while (n < lines.length && /^\s*(style|sizes?|theme|bg|background|ink|text|muted|accent|line)\s*:/i.test(lines[n])) n++;
+  let body = lines.slice(n).join('\n').trim();
+  body = body.replace(/\s*\{icon:\s*[a-z]+\}/gi, '');
+  const sig = /^(ann chisom sokwue|ai automation engineer|annchisom\.com)/i;
+  const blocks = body.split(/\n\s*\n/).map((b) => b.split('\n').filter((l) => !sig.test(l.trim()) && !/^(#\w+\s*)+$/.test(l.trim())).join('\n').trim()).filter(Boolean);
+  body = blocks.join('\n\n').trim();
+  const tags = ['#sonwailabs'];
+  TAGS.forEach(([re, t]) => { if (tags.length < 6 && re.test(body) && !tags.includes(t)) tags.push(t); });
+  const tail = '\n\n' + tags.join(' ');
+  if (body.length + tail.length > 2200) body = body.slice(0, 2200 - tail.length - 1).replace(/\s+\S*$/, '') + '…';
+  return body + tail;
+}
+
+// ---------- preview ----------
+const label = (s) => s.title || s.text || (s.items || []).join(', ') || '';
+function preview(d, header) {
+  const sl = d.slides.slides;
+  const m = d.slides.meta || {};
+  const rows = sl.map((s, i) => {
+    const kind = s.layout === 'content' ? '' : ` (${s.layout})`;
+    const body = s.layout === 'quote' ? '' : (s.text || s.subtitle || (s.items || []).join('; ') || '');
+    return `<b>${i + 1}.</b>${kind} ${esc(s.layout === 'quote' ? s.text : s.title)}${body ? `\n     <i>${esc(body.length > 140 ? body.slice(0, 137) + '...' : body)}</i>` : ''}`;
+  });
+  const info = `Design: ${esc(m.design || 'classic')} · colours: ${esc(m.theme || (m.colors ? 'custom' : 'design default'))} · sizes: ${(m.sizes || ['portrait']).join(', ')} · ${sl.length} slides`;
+  const notes = (d.notes || []).length ? '\n\n⚠ ' + d.notes.map(esc).join('\n⚠ ') : '';
+  return `${header ? header + '\n\n' : ''}${rows.join('\n')}\n\n${info}${notes}\n\nReply <code>ok</code> to render, or edit (<code>help</code> shows how).`;
+}
+
+// ---------- commands ----------
+const toHex = (v) => { v = v.trim().toLowerCase(); return /^#[0-9a-f]{6}$/.test(v) ? v.toUpperCase() : (NAMED[v] || null); };
+const num = (x, n) => { const k = parseInt(x, 10); return k >= 1 && k <= n ? k - 1 : -1; };
+
+function editSlide(s, text) {
+  const [a, ...rest] = text.split('|');
+  const first = a.trim(), second = rest.join('|').trim();
+  const hasBody = rest.length > 0;
+  switch (s.layout) {
+    case 'quote': s.text = text.replace(/\s*\|\s*/g, ' ').trim(); break;
+    case 'cover': s.title = first; if (hasBody) s.subtitle = second; break;
+    case 'list': s.title = first; if (hasBody) s.items = second.split(/\s*;\s*/).filter(Boolean); break;
+    default:
+      if (hasBody) { s.title = first; s.text = second; }
+      else if (s.title) s.title = first; else s.text = first;
+  }
+}
+
+async function handleChat(b, deps) {
+  const chatId = String(b.chatId || 'default');
+  const text = String(b.text || '').trim();
+  if (!text) return { action: 'message', text: 'Send me the full post you want turned into a carousel.' };
+  const store = deps.store;
+  let d = store.get(chatId);
+  const low = text.toLowerCase();
+  let m;
+
+  const reply = (head) => { store.set(chatId, d); return { action: 'message', text: preview(d, head) }; };
+  const fail = (t) => ({ action: 'message', text: esc(t) + '\n\nSend <code>help</code> to see the commands.' });
+
+  if (d) {
+    if (low === 'help' || low === '/help') return { action: 'message', text: HELP };
+    if (['cancel', 'stop', 'discard'].includes(low)) { store.del(chatId); return { action: 'message', text: 'Draft dropped. Send a new post whenever you are ready.' }; }
+    if (['ok', 'render', 'go', 'yes', 'done', 'looks good'].includes(low)) {
+      const out = await deps.render(d.slides);
+      store.del(chatId);
+      const sl = d.slides.slides;
+      return {
+        action: 'render', images: out.images, pdf: out.pdf, notes: out.notes,
+        caption: makeCaption(d.post),
+        history: { date: new Date().toISOString().slice(0, 10), title: label(sl[0]).slice(0, 120), slides: sl.length, sizes: (d.slides.meta.sizes || ['portrait']).join(','), style: d.styleName || d.slides.meta.theme || 'dark' },
+      };
+    }
+    const sl = d.slides.slides, meta = d.slides.meta;
+    if ((m = low.match(/^delete\s+(\d+)$/))) {
+      const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
+      if (sl.length === 1) return fail('You cannot delete the only slide.');
+      sl.splice(i, 1); return reply(`Slide ${i + 1} deleted.`);
+    }
+    if ((m = low.match(/^move\s+(\d+)\s+to\s+(\d+)$/))) {
+      const i = num(m[1], sl.length), j = num(m[2], sl.length); if (i < 0 || j < 0) return fail('Slide numbers must be between 1 and ' + sl.length + '.');
+      sl.splice(j, 0, sl.splice(i, 1)[0]); return reply(`Moved slide ${i + 1} to position ${j + 1}.`);
+    }
+    if ((m = low.match(/^icon\s+(\d+)\s+([a-z]+)$/))) {
+      const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
+      if (!ICON_NAMES.includes(m[2])) return fail('Unknown icon. Choose from: ' + ICON_NAMES.join(', '));
+      sl[i].icon = m[2]; return reply(`Slide ${i + 1} now uses the ${m[2]} icon.`);
+    }
+    if ((m = text.match(/^add\s+after\s+(\d+)\s*:\s*([\s\S]+)$/i))) {
+      const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
+      if (sl.length >= 20) return fail('That is the maximum of 20 slides.');
+      const [t, ...r] = m[2].split('|');
+      sl.splice(i + 1, 0, { layout: 'content', title: t.trim(), text: r.join('|').trim() });
+      return reply(`Added a slide after ${i + 1}.`);
+    }
+    if ((m = low.match(/^(bg|background|accent)\s+(.+)$/))) {
+      const hex = toHex(m[2]); if (!hex) return fail('Unknown colour. Use a name like beige or burnt orange, or a code like #C4561B.');
+      meta.colors = Object.assign({}, meta.colors, { [m[1] === 'accent' ? 'accent' : 'bg']: hex });
+      return reply(`${m[1] === 'accent' ? 'Accent' : 'Background'} set.`);
+    }
+    if ((m = low.match(/^design\s+([a-z]+)$/))) {
+      if (!DESIGN_NAMES.includes(m[1])) return fail('Designs: ' + DESIGN_NAMES.join(', '));
+      meta.design = m[1]; return reply('Design set to ' + m[1] + '.');
+    }
+    if (/^(theme|colou?rs?)\s+reset$/.test(low)) { delete meta.theme; delete meta.colors; return reply("Colours reset to the design's own."); }
+    if ((m = low.match(/^theme\s+([a-z]+)$/))) {
+      if (!THEME_NAMES.includes(m[1])) return fail('Themes: ' + THEME_NAMES.join(', '));
+      meta.theme = m[1]; delete meta.colors; return reply('Theme set to ' + m[1] + '.');
+    }
+    if ((m = low.match(/^style\s+(\S+)$/))) {
+      const names = Object.keys(deps.styles).filter((k) => k !== '_default');
+      const key = m[1] === 'random' ? names[Math.floor(Math.random() * names.length)] : ('abcdef'.indexOf(m[1]) >= 0 && m[1].length === 1 ? names['abcdef'.indexOf(m[1])] : m[1]);
+      const st = key !== '_default' && deps.styles[key]; if (!st) return fail('Unknown style. Saved styles: ' + (Object.keys(deps.styles).filter((k) => k !== '_default').join(', ') || 'none'));
+      meta.theme = st.theme || meta.theme; if (st.colors) meta.colors = Object.assign({}, st.colors); if (st.handle) meta.handle = st.handle; if (st.sizes) meta.sizes = st.sizes; if (st.design) meta.design = st.design;
+      d.styleName = key; return reply('Style ' + key + ' loaded.');
+    }
+    if ((m = low.match(/^sizes?\s+(.+)$/))) {
+      const v = /\ball\b/.test(m[1]) ? SIZE_NAMES : m[1].split(/[\s,]+/).filter((x) => SIZE_NAMES.includes(x));
+      if (!v.length) return fail('Sizes: portrait, square, story, or all.');
+      meta.sizes = Array.from(new Set(v)); return reply('Sizes set to ' + meta.sizes.join(', ') + '.');
+    }
+    if ((m = text.match(/^(\d+)\s*:\s*([\s\S]+)$/))) {
+      const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
+      editSlide(sl[i], m[2]); return reply(`Slide ${i + 1} updated.`);
+    }
+    // Anything short and single-line that did not match is a typo, not a new post.
+    if (text.length < 60 && !text.includes('\n')) return fail('I did not understand "' + text.slice(0, 40) + '".');
+  } else if (['ok', 'render', 'help', '/help', '/start', 'cancel'].includes(low)) {
+    return { action: 'message', text: low.includes('help') || low === '/start' ? 'Send me a full post and I will turn it into carousel slides. Start the post with <code>style: sonwailabs</code> for your saved look, and <code>sizes: all</code> for portrait, square and story.' : 'There is no draft yet. Send me a full post first.' };
+  }
+
+  // A new post.
+  const { slides, notes } = await deps.split(text);
+  d = { post: text, slides, notes, styleName: (text.match(/^\s*style\s*:\s*(\S+)/im) || [])[1] || null };
+  return reply('Here is how I split your post.');
+}
+
+module.exports = { handleChat, makeStore, makeCaption, esc };

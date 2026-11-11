@@ -1,0 +1,15 @@
+# Add this under "services:" in /opt/n8n/docker-compose.yml, at the same indent as the n8n service.
+  carousel:
+    build: ./carousel
+    restart: unless-stopped
+    init: true
+    shm_size: 1gb
+    environment:
+      API_KEY: ${CAROUSEL_API_KEY}
+      DATA_DIR: /data
+    volumes:
+      - carousel_data:/data
+
+# Also add this at the bottom of the same file. If there is already a "volumes:" section, add only the carousel_data line under it.
+volumes:
+  carousel_data:

@@ -1,0 +1,11 @@
+{
+  "meta": { "handle": "@sonwailabs", "theme": "dark" },
+  "slides": [
+    { "layout": "cover", "kicker": "Automation", "title": "Automation without AI", "subtitle": "What you can automate with plain rules" },
+    { "layout": "content", "number": "01", "title": "Email to record", "text": "A client email is filed against the right matter or deal, matched by **sender, reference number or subject**." },
+    { "layout": "content", "number": "02", "title": "Deadline tracking", "text": "Key dates are stored once. Alerts go out at **30, 14 and 3 days**, and a supervisor is told if nobody acts." },
+    { "layout": "list", "kicker": "More examples", "title": "Rules that do real work", "items": ["Approvals over a set amount", "Billing runs from time entries", "Overdue invoice reminders", "A full audit trail"] },
+    { "layout": "quote", "text": "“No AI” doesn’t mean “no automation”.", "by": "Ann Chisom Sokwue", "theme": "teal" },
+    { "layout": "cta", "title": "Want this for your business?", "text": "Send me one task your team repeats every week.", "button": "Message me", "theme": "light" }
+  ]
+}

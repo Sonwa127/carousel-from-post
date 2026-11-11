@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "handle": "@sonwailabs",
+    "theme": "dark",
+    "colors": {
+      "bg": "#F1E6D3",
+      "accent": "#C4561B"
+    }
+  },
+  "slides": [
+    {
+      "layout": "cover",
+      "kicker": "",
+      "title": "Some of my clients don’t want AI anywhere near their work",
+      "subtitle": "At first I tried to convince them. Now I just ask what they’re worried about, because it’s usually a fair worry."
+    },
+    {
+      "layout": "content",
+      "text": "Mostly it’s their data, or a wrong answer going out to a customer with their name on it. So I build it with fewer AI parts. A lot of automation doesn’t need AI at all. It’s just rules: if this happens, do that."
+    },
+    {
+      "layout": "content",
+      "title": "It works the same way every time, and you can check why it did what it did",
+      "text": ""
+    },
+    {
+      "layout": "content",
+      "title": "Here’s what that looks like, with no AI involved",
+      "text": ""
+    },
+    {
+      "layout": "content",
+      "number": "01",
+      "title": "Email to record",
+      "text": "A client email is filed against the right matter or deal, matched by sender, reference number or subject"
+    },
+    {
+      "layout": "content",
+      "number": "02",
+      "title": "Watched folders",
+      "text": "Drop a document in a folder and it’s renamed, filed, linked to the right record, and the owner is told"
+    },
+    {
+      "layout": "content",
+      "number": "03",
+      "title": "Deadline tracking",
+      "text": "Key dates are stored once, with alerts at 30, 14 and 3 days, and a supervisor is told if nobody acts"
+    },
+    {
+      "layout": "content",
+      "number": "04",
+      "title": "Approvals",
+      "text": "A quote, discount or refund over a set amount goes to the right person to sign off before it’s sent"
+    },
+    {
+      "layout": "content",
+      "number": "05",
+      "title": "Billing runs",
+      "text": "Time entries and expenses roll up into draft invoices on a schedule, with checks for missing hours or rates"
+    },
+    {
+      "layout": "content",
+      "number": "06",
+      "title": "Audit trail",
+      "text": "Every change records who made it and when, so you can answer “what happened to this file?”"
+    },
+    {
+      "layout": "content",
+      "title": "The rules handle everything predictable",
+      "text": "The parts that need reading and judgment, like replying to a client or sorting out an unusual case, stay with your team."
+    },
+    {
+      "layout": "quote",
+      "text": "“No AI” doesn’t mean “no automation”.",
+      "by": "",
+      "theme": "teal"
+    },
+    {
+      "layout": "cta",
+      "title": "Want this for your business?",
+      "text": "Send me one task your team repeats every week.",
+      "button": "Message me",
+      "theme": "light"
+    }
+  ]
+}

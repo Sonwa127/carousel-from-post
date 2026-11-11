@@ -1,0 +1,22 @@
+bg: beige
+accent: burnt orange
+
+Some of my clients don't want AI anywhere near their work. At first I tried to convince them. Now I just ask what they're worried about, because it's usually a fair worry.
+
+Mostly it's their data, or a wrong answer going out to a customer with their name on it. So I build it with fewer AI parts. A lot of automation doesn't need AI at all. It's just rules: if this happens, do that. It works the same way every time, and you can check why it did what it did.
+
+Here's what that looks like, with no AI involved:
+
+- Email to record: a client email is filed against the right matter or deal, matched by sender, reference number or subject
+- Watched folders: drop a document in a folder and it's renamed, filed, linked to the right record, and the owner is told
+- Deadline tracking: key dates are stored once, with alerts at 30, 14 and 3 days, and a supervisor is told if nobody acts
+- Approvals: a quote, discount or refund over a set amount goes to the right person to sign off before it's sent
+- Billing runs: time entries and expenses roll up into draft invoices on a schedule, with checks for missing hours or rates
+- Audit trail: every change records who made it and when, so you can answer "what happened to this file?"
+
+The rules handle everything predictable. The parts that need reading and judgment, like replying to a client or sorting out an unusual case, stay with your team.
+
+"No AI" doesn't mean "no automation".
+
+Ann Chisom Sokwue
+AI Automation Engineer · annchisom.com

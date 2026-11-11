@@ -1,0 +1,90 @@
+{
+  "_default": "sonwailabs",
+  "sonwailabs": {
+    "theme": "sand",
+    "handle": "@sonwailabs",
+    "colors": {
+      "bg": "#F1E6D3",
+      "accent": "#C4561B"
+    },
+    "ctaTitle": "Want this for your business?",
+    "ctaText": "Send me one task your team repeats every week.",
+    "button": "Message me",
+    "sizes": [
+      "portrait"
+    ]
+  },
+  "beigerose": {
+    "theme": "sand",
+    "handle": "@sonwailabs",
+    "colors": {
+      "bg": "#F1E6D3",
+      "accent": "#A25B67"
+    },
+    "ctaTitle": "Want this for your business?",
+    "ctaText": "Send me one task your team repeats every week.",
+    "button": "Message me",
+    "sizes": [
+      "portrait"
+    ]
+  },
+  "blushorange": {
+    "theme": "sand",
+    "handle": "@sonwailabs",
+    "colors": {
+      "bg": "#F7E6E1",
+      "accent": "#C4561B"
+    },
+    "ctaTitle": "Want this for your business?",
+    "ctaText": "Send me one task your team repeats every week.",
+    "button": "Message me",
+    "sizes": [
+      "portrait"
+    ]
+  },
+  "rosegold": {
+    "theme": "sand",
+    "handle": "@sonwailabs",
+    "colors": {
+      "bg": "#F7E6E1",
+      "accent": "#A25B67"
+    },
+    "ctaTitle": "Want this for your business?",
+    "ctaText": "Send me one task your team repeats every week.",
+    "button": "Message me",
+    "sizes": [
+      "portrait"
+    ]
+  },
+  "espresso": {
+    "theme": "sand",
+    "handle": "@sonwailabs",
+    "colors": {
+      "bg": "#2B1D12",
+      "accent": "#E0702D",
+      "ink": "#F1E6D3"
+    },
+    "ctaTitle": "Want this for your business?",
+    "ctaText": "Send me one task your team repeats every week.",
+    "button": "Message me",
+    "sizes": [
+      "portrait"
+    ]
+  },
+  "terracotta": {
+    "theme": "sand",
+    "handle": "@sonwailabs",
+    "colors": {
+      "bg": "#C4561B",
+      "accent": "#F1E6D3",
+      "ink": "#FFF6EA",
+      "accentInk": "#2B1D12"
+    },
+    "ctaTitle": "Want this for your business?",
+    "ctaText": "Send me one task your team repeats every week.",
+    "button": "Message me",
+    "sizes": [
+      "portrait"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+node_modules
+out*
+preview*.png
+slides-*.json
+post*.txt
+stress.json
+docs
+examples
+.git
+.env
