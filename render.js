@@ -116,6 +116,8 @@ const DESIGNS = {
 const DESIGN_CSS = `
 .ph{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.05)}
 .ph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,.62) 0%,rgba(10,10,12,.22) 45%,rgba(10,10,12,.7) 100%)}
+.has-photo-light .ph::after{background:linear-gradient(180deg,rgba(250,250,247,.8) 0%,rgba(250,250,247,.5) 45%,rgba(250,250,247,.85) 100%)}
+.has-photo-light .foot{border-top-color:rgba(20,20,20,.25)}
 .has-photo .bar{background:#F28FC8}
 .has-photo .body{justify-content:flex-start;padding-top:20px}
 .has-photo .wm{display:none}
@@ -275,7 +277,12 @@ function layout(s, i, n, meta) {
   const design = DESIGNS[dName];
   const own = design.palette && !meta.theme && !meta.colors && !s.colors;
   const photoUri = s.photo ? photos.dataUri(s.photo) : null;
-  const theme = photoUri ? { bg: '#161618', ink: '#F6EDD9', muted: '#E4DAC4', accent: '#F28FC8', accentInk: '#161618', line: '#F6EDD9' } : own ? resolveTheme('dark', s.theme ? (design.alt || design.palette) : design.palette) : resolveTheme(s.theme || meta.theme || 'dark', meta.colors, s.colors);
+  const lightPhoto = !!photoUri && s.photoStyle === 'light';
+  const mini = (meta.design === 'minimal');
+  const photoTheme = lightPhoto
+    ? { bg: '#FAFAF7', ink: '#141414', muted: '#3A3A38', accent: mini ? '#141414' : '#B8326F', accentInk: '#FFFFFF', line: '#141414' }
+    : { bg: '#161618', ink: '#F6EDD9', muted: '#E4DAC4', accent: mini ? '#FFFFFF' : '#F28FC8', accentInk: '#161618', line: '#F6EDD9' };
+  const theme = photoUri ? photoTheme : own ? resolveTheme('dark', s.theme ? (design.alt || design.palette) : design.palette) : resolveTheme(s.theme || meta.theme || 'dark', meta.colors, s.colors);
   const K = design.k;
   const dm = (v) => Math.round(v * K);
   const vars = `--bg:${theme.bg};--ink:${theme.ink};--muted:${theme.muted};--accent:${theme.accent};--accentInk:${theme.accentInk};--line:${theme.line}`;
@@ -324,7 +331,7 @@ function layout(s, i, n, meta) {
         ${s.title ? `<div class="title fit" data-max="${dm(108)}" data-min="${dm(56)}">${esc(s.title)}</div>` : ''}
         ${s.text ? `<div class="text fit" data-max="${dm(56)}" data-min="${dm(34)}">${rich(s.text)}</div>` : ''}`;
   }
-  return `<section class="slide d-${dName}${photoUri ? ' has-photo' : ''}" style="${vars}">
+  return `<section class="slide d-${dName}${photoUri ? ' has-photo' : ''}${lightPhoto ? ' has-photo-light' : ''}" style="${vars}">
     ${photoUri ? `<div class="ph" style="background-image:url(${photoUri})"></div>` : ''}
     <div class="bar" style="width:${Math.round(((i + 1) / n) * 100)}%"></div>
     ${s.layout === 'quote' || s.layout === 'cover' || s.layout === 'cta' ? watermark : ''}
