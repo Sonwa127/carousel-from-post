@@ -23,6 +23,9 @@ const HELP = `<b>How to edit before rendering</b>
 <code>delete 4</code> remove slide 4
 <code>move 5 to 2</code> reorder
 <code>add after 3: Title | Body</code> insert a slide
+<code>add after 3: stat Track record | 28,000+ = in volume ; 200 = users</code> big numbers
+<code>add after 3: note Quote text | Source</code> sticky-note quote
+<code>add after 3: awards Trophies | 1st place / Event name ; Grant / Programme</code> star list
 <code>icon 3 bell</code> pick an icon (${ICON_NAMES.join(', ')})
 <code>bg beige</code> and <code>accent burnt orange</code> change colours (a name or #RRGGBB)
 <code>style?</code> (or <code>recommend</code>) suggests the best design for this post
@@ -176,6 +179,17 @@ async function handleChat(b, deps) {
     if ((m = text.match(/^add\s+after\s+(\d+)\s*:\s*([\s\S]+)$/i))) {
       const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
       if (sl.length >= 20) return fail('That is the maximum of 20 slides.');
+      const kind = m[2].match(/^(stat|note|awards)\s+([\s\S]+)$/i);
+      if (kind) {
+        const parts = kind[2].split('|').map((x) => x.trim());
+        const type = kind[1].toLowerCase();
+        let slide;
+        if (type === 'stat') slide = { layout: 'stat', title: parts[0], stats: parts.slice(1).join('|').split(/\s*;\s*/).filter(Boolean).map((x) => { const [v, ...l] = x.split('='); return { value: v.trim(), label: l.join('=').trim() }; }) };
+        else if (type === 'note') slide = { layout: 'note', text: parts[0], by: parts[1] || '' };
+        else slide = { layout: 'awards', title: parts[0], items: parts.slice(1).join('|').split(/\s*;\s*/).filter(Boolean).map((x) => x.replace(/\s*\/\s*/, ' | ')) };
+        sl.splice(i + 1, 0, slide);
+        return reply(`Added a ${type} slide after ${i + 1}.`);
+      }
       const [t, ...r] = m[2].split('|');
       sl.splice(i + 1, 0, { layout: 'content', title: t.trim(), text: r.join('|').trim() });
       return reply(`Added a slide after ${i + 1}.`);

@@ -208,3 +208,12 @@ With no colours chosen, each design uses its own palette. If a style or colour l
 ## Pixel design
 
 Blue and near-black slides, a pink `{ swipe }` tag, pixel headlines. The pixel lettering is Pixelify Sans (SIL OFL), included as `fonts/Pixel-500.ttf`. If the file is removed, headlines fall back to the Brand font. Use it with `design: pixel` in a post, `design pixel` in Telegram, or `style: auto` to let the recommender choose.
+
+## Extra slide types
+
+Add them in Telegram with `add after N:`
+- `stat Track record | 28,000+ = in volume ; 200 = users` big numbers (up to 3)
+- `note Quote text | Source` sticky-note quote
+- `awards Wins | 1st place / Event ; Grant / Programme` star list (up to 6)
+
+In `slides.json` they are layouts `stat` (`stats: [{value,label}]`), `note` (`text`, `by`) and `awards` (`items: ["Name | sub"]`).

@@ -98,6 +98,18 @@ const DESIGNS = {
   },
 };
 const DESIGN_CSS = `
+.stats{display:flex;flex-direction:column;gap:34px}
+.stat .v{font-family:'Pixel','Brand',ui-monospace,monospace;font-weight:500;font-size:150px;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.stat .l{font-size:40px;color:var(--muted);margin-top:6px}
+.note{align-self:flex-start;background:#F6EDD9;color:#161618;padding:56px 56px 48px;transform:rotate(-2deg);box-shadow:0 14px 30px rgba(0,0,0,.3);max-width:860px}
+.note .q{font-size:60px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
+.note .src{font-family:ui-monospace,'Courier New',monospace;font-size:28px;color:#5a5448;margin-top:28px}
+.note .qm{color:#F28FC8;font-size:120px;line-height:.6;height:60px;font-weight:700}
+.awards{list-style:none;display:flex;flex-direction:column;gap:30px}
+.awards li{display:grid;grid-template-columns:64px 1fr;gap:26px;align-items:center}
+.awards svg{color:var(--accent)}
+.awards .nm{font-size:46px;font-weight:500;line-height:1.1;letter-spacing:-.02em}
+.awards .sb{font-family:ui-monospace,'Courier New',monospace;font-size:28px;color:var(--muted);margin-top:4px}
 .d-pixel .bar,.d-pixel .wm{display:none}
 .d-pixel .title,.d-pixel .num,.d-pixel .chip{font-family:'Pixel','Brand',ui-monospace,'Courier New',monospace;font-weight:500;letter-spacing:-.01em;line-height:1.02}
 .d-pixel .title{color:#F6EDD9}
@@ -224,6 +236,17 @@ function layout(s, i, n, meta) {
       inner = `<div class="mark">&ldquo;</div>
         <div class="quote fit" data-max="${dm(76)}" data-min="${dm(44)}">${esc(s.text)}</div>
         ${s.by ? `<div class="by">${esc(s.by)}</div>` : ''}`;
+      break;
+    case 'stat':
+      inner = `${s.title ? `<div class="title fit" data-max="${dm(96)}" data-min="${dm(52)}">${esc(s.title)}</div>` : ''}
+        <div class="stats">${(s.stats || []).slice(0, 3).map((t) => `<div class="stat"><div class="v">${esc(t.value)}</div><div class="l">${esc(t.label || '')}</div></div>`).join('')}</div>`;
+      break;
+    case 'note':
+      inner = `<div class="note"><div class="qm">&ldquo;</div><div class="q fit" data-max="${dm(60)}" data-min="${dm(36)}">${esc(s.text)}</div>${s.by ? `<div class="src">${esc(s.by)}</div>` : ''}</div>`;
+      break;
+    case 'awards':
+      inner = `${s.title ? `<div class="title fit" data-max="${dm(96)}" data-min="${dm(52)}">${esc(s.title)}</div>` : ''}
+        <ul class="awards">${(s.items || []).slice(0, 6).map((it) => { const [a, b] = String(it).split('|'); return `<li>${svg('star', 56)}<div><div class="nm">${esc((a || '').trim())}</div>${b ? `<div class="sb">${esc(b.trim())}</div>` : ''}</div></li>`; }).join('')}</ul>`;
       break;
     case 'cta':
       inner = `${badge()}<div class="title fit" data-max="${dm(96)}" data-min="${dm(56)}">${esc(s.title)}</div>
