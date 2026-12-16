@@ -207,4 +207,4 @@ With no colours chosen, each design uses its own palette. If a style or colour l
 
 ## Pixel design
 
-Blue and near-black slides, a pink `{ swipe }` tag, pixel headlines. For the real pixel lettering, add `fonts/Pixel-500.ttf` (Pixelify Sans, SIL OFL, from Google Fonts). Without it the headlines fall back to the Brand font. Use it with `design: pixel` in a post, `design pixel` in Telegram, or `style: auto` to let the recommender choose.
+Blue and near-black slides, a pink `{ swipe }` tag, pixel headlines. The pixel lettering is Pixelify Sans (SIL OFL), included as `fonts/Pixel-500.ttf`. If the file is removed, headlines fall back to the Brand font. Use it with `design: pixel` in a post, `design pixel` in Telegram, or `style: auto` to let the recommender choose.
