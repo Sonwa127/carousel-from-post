@@ -217,3 +217,11 @@ Add them in Telegram with `add after N:`
 - `awards Wins | 1st place / Event ; Grant / Programme` star list (up to 6)
 
 In `slides.json` they are layouts `stat` (`stats: [{value,label}]`), `note` (`text`, `by`) and `awards` (`items: ["Name | sub"]`).
+
+## Photo backgrounds
+
+Any slide can use a photo as its background (shown in black and white with a dark overlay so text stays readable).
+- In `slides.json`: `"photo": "cover.jpg"` on a slide.
+- In Telegram: `photos` lists what is available, `photo 1 cover.jpg` sets slide 1's background, `photo 1 off` removes it.
+- Where photos live: `photos/` locally, or `/data/photos` in Docker (`PHOTOS_DIR` overrides). Copy one in with `docker cp me.jpg n8n-carousel-1:/data/photos/` (create the folder first with `docker exec n8n-carousel-1 mkdir -p /data/photos`). Files up to 8 MB; .jpg, .png and .webp.
+- Works in every design. Looks best on the cover, a story slide and the closing slide, as in the sample carousel.
