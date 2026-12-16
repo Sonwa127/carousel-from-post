@@ -11,7 +11,7 @@ const NAMED = {
 };
 const ICON_NAMES = ['mail', 'folder', 'doc', 'calendar', 'clock', 'check', 'shield', 'receipt', 'coins', 'bell', 'users', 'chart', 'lock', 'sliders', 'search', 'chat', 'bolt', 'sync', 'target', 'phone', 'warning', 'scale', 'building', 'list', 'arrow'];
 const SIZE_NAMES = ['portrait', 'square', 'story'];
-const DESIGN_NAMES = ['classic', 'minimal', 'cartoon', 'bold'];
+const DESIGN_NAMES = ['classic', 'minimal', 'cartoon', 'bold', 'pixel'];
 const THEME_NAMES = ['dark', 'light', 'teal', 'sand', 'terracotta'];
 const TTL = 24 * 3600 * 1000;
 
@@ -25,7 +25,8 @@ const HELP = `<b>How to edit before rendering</b>
 <code>add after 3: Title | Body</code> insert a slide
 <code>icon 3 bell</code> pick an icon (${ICON_NAMES.join(', ')})
 <code>bg beige</code> and <code>accent burnt orange</code> change colours (a name or #RRGGBB)
-<code>design cartoon</code> change the whole look: classic, minimal, cartoon or bold (<code>theme reset</code> uses that design's own colours)
+<code>style?</code> (or <code>recommend</code>) suggests the best design for this post
+<code>design cartoon</code> change the whole look: classic, minimal, cartoon, bold or pixel (<code>theme reset</code> uses that design's own colours)
 <code>style a</code> to <code>style f</code>, a style name, or <code>style random</code> (a sonwailabs default, b beigerose, c blushorange, d rosegold, e espresso, f terracotta)
 <code>sizes portrait square story</code> choose sizes (or <code>sizes all</code>)
 <code>cancel</code> drop this draft
@@ -64,6 +65,39 @@ function makeCaption(post) {
   const tail = '\n\n' + tags.join(' ');
   if (body.length + tail.length > 2200) body = body.slice(0, 2200 - tail.length - 1).replace(/\s+\S*$/, '') + '…';
   return body + tail;
+}
+
+
+// ---------- design recommender (plain rules, no AI) ----------
+// Scores each design from simple signals in the post, then explains the top two.
+function recommendDesigns(post) {
+  const t = post.replace(/^\s*(style|design|sizes?|theme|bg|background|ink|text|muted|accent|line)\s*:.*$/gim, '').trim();
+  const words = t.split(/\s+/).filter(Boolean).length || 1;
+  const lines = t.split('\n').map((l) => l.trim()).filter(Boolean);
+  const avgLine = words / Math.max(lines.length, 1);
+  const stats = (t.match(/\d[\d,.]*\s*(%|x|k|hours?|hrs?|days?|weeks?|minutes?|clients?|leads?|users?)|[$£€₦]\s?\d/gi) || []).length;
+  const first = (t.match(/\b(i|i'm|i've|my|me)\b/gi) || []).length / words;
+  const hot = /\b(stop|never|myth|wrong|unpopular|truth|nobody|most (people|businesses)|not ready|mistake)/i.test(t);
+  const fun = /(!|\blol\b|\bfun\b|\bimagine\b|\bwhat if\b)/i.test(t);
+  const how = /(^|\n)\s*(\d+[.)]|step\s*\d|[-•*])\s/i.test(t) || /\b(how to|steps?|checklist|framework)\b/i.test(t);
+  const tech = /\b(n8n|api|agent|workflow|crm|automation|code|stack|build|built|launch)/i.test(t);
+  const sc = { classic: 2, minimal: 0, cartoon: 0, bold: 0, pixel: 0 };
+  const why = { classic: [], minimal: [], cartoon: [], bold: [], pixel: [] };
+  const add = (d, n, r) => { sc[d] += n; why[d].push(r); };
+  if (how) { add('classic', 3, 'it reads like steps or a how-to, which suits the clean numbered layout'); add('bold', 1, 'numbered points stand out in large type'); }
+  if (stats >= 2) { add('pixel', 3, 'it has numbers worth showing big'); add('bold', 2, 'strong numbers hit hard in big caps'); }
+  if (first > 0.04) { add('pixel', 2, 'it is a first-person story, and the pixel look feels personal'); add('minimal', 2, 'a calm first-person voice reads well with plenty of space'); }
+  if (hot) { add('bold', 3, 'it is a strong opinion, which suits loud, high-contrast slides'); }
+  if (fun) { add('cartoon', 3, 'the tone is playful'); }
+  if (tech) { add('pixel', 1, 'it is about building tech'); add('classic', 1, 'it is about a professional service'); }
+  if (words < 90 || avgLine < 9) { add('minimal', 2, 'it is short and punchy, so it can breathe'); add('bold', 1, 'short lines look good in big type'); }
+  if (words > 220) { add('classic', 2, 'it is long, and the classic layout fits more text'); sc.cartoon -= 1; sc.bold -= 1; }
+  const ranked = Object.keys(sc).sort((a, b) => sc[b] - sc[a]);
+  return ranked.slice(0, 2).map((d) => ({ design: d, reason: why[d][0] || 'a safe, readable default' }));
+}
+function recommendText(post) {
+  const [a, b] = recommendDesigns(post);
+  return `<b>Style suggestion</b>\n1. <code>design ${a.design}</code>, because ${esc(a.reason)}.\n2. <code>design ${b.design}</code>, because ${esc(b.reason)}.\n\nReply with one of the commands above, or <code>ok</code> to render as it is.`;
 }
 
 // ---------- preview ----------
@@ -151,6 +185,7 @@ async function handleChat(b, deps) {
       meta.colors = Object.assign({}, meta.colors, { [m[1] === 'accent' ? 'accent' : 'bg']: hex });
       return reply(`${m[1] === 'accent' ? 'Accent' : 'Background'} set.`);
     }
+    if (/^(style\s*\?|styles?\s+(help|suggest|recommend)|recommend|suggest|which style\??)$/.test(low)) return { action: 'message', text: recommendText(d.post) };
     if ((m = low.match(/^design\s+([a-z]+)$/))) {
       if (!DESIGN_NAMES.includes(m[1])) return fail('Designs: ' + DESIGN_NAMES.join(', '));
       meta.design = m[1]; return reply('Design set to ' + m[1] + '.');
@@ -185,7 +220,9 @@ async function handleChat(b, deps) {
   // A new post.
   const { slides, notes } = await deps.split(text);
   d = { post: text, slides, notes, styleName: (text.match(/^\s*style\s*:\s*(\S+)/im) || [])[1] || null };
-  return reply('Here is how I split your post.');
+  const wantsAuto = /^\s*(style|design)\s*:\s*(auto|\?|recommend)\s*$/im.test(text);
+  if (wantsAuto) { const top = recommendDesigns(text)[0]; d.slides.meta = Object.assign({}, d.slides.meta, { design: top.design }); d.styleName = null; return reply(`Here is how I split your post. I picked the ${top.design} design because ${top.reason}. Send <code>style?</code> for another option.`); }
+  return reply('Here is how I split your post. Not sure about the look? Send <code>style?</code> for a suggestion.');
 }
 
-module.exports = { handleChat, makeStore, makeCaption, esc };
+module.exports = { handleChat, makeStore, makeCaption, esc, recommendDesigns };

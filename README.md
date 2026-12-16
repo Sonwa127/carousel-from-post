@@ -2,7 +2,8 @@
 
 Send a full post to a Telegram bot and get back Instagram and LinkedIn carousel slides. No AI is involved: a plain rule-based splitter cuts the post into slides, you edit them by replying in Telegram, and a headless browser renders the result.
 
-- Four designs (classic, minimal, cartoon, bold) and saved colour styles
+- Five designs (classic, minimal, cartoon, bold, pixel) and saved colour styles
+- Style recommender: send `style?` (or start a post with `style: auto`) and it suggests a design with the reason, using plain rules
 - Portrait, square and story sizes, plus a vector PDF for LinkedIn
 - Edit before rendering: change, delete, move or add slides, pick icons and colours
 - Caption with hashtags, and a history log in n8n
@@ -202,3 +203,8 @@ Put `design: minimal` (or `cartoon`, `bold`, `classic`) at the top of a post, or
 - `bold`: black with lime, big uppercase type, square blocks.
 
 With no colours chosen, each design uses its own palette. If a style or colour lines are set, those colours are kept and only the look changes. Send `theme reset` to go back to the design's own colours.
+
+
+## Pixel design
+
+Blue and near-black slides, a pink `{ swipe }` tag, pixel headlines. For the real pixel lettering, add `fonts/Pixel-500.ttf` (Pixelify Sans, SIL OFL, from Google Fonts). Without it the headlines fall back to the Brand font. Use it with `design: pixel` in a post, `design pixel` in Telegram, or `style: auto` to let the recommender choose.

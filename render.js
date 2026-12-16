@@ -30,6 +30,7 @@ const esc = (s) => String(s == null ? '' : s)
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
 // Fonts: files in ./fonts named like Brand-400.otf, Brand-700.woff2 are embedded automatically (.woff2, .otf or .ttf).
+// The pixel design looks for Pixel-500.ttf (Pixelify Sans, OFL) and falls back to a monospace font without it.
 function fontFaces() {
   const dir = path.join(__dirname, 'fonts');
   if (!fs.existsSync(dir)) return '';
@@ -38,8 +39,9 @@ function fontFaces() {
     const ext = path.extname(f).toLowerCase();
     const m = f.match(/-(\d{3})\.[a-z0-9]+$/i);
     const weight = m ? m[1] : '400';
+    const family = (f.match(/^([A-Za-z]+)-/) || [])[1] || 'Brand'; // Brand-700.otf -> 'Brand', Pixel-500.ttf -> 'Pixel'
     const b64 = fs.readFileSync(path.join(dir, f)).toString('base64');
-    return `@font-face{font-family:'Brand';font-weight:${weight};src:url(data:${fmt[ext][0]};base64,${b64}) format('${fmt[ext][1]}')}`;
+    return `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:${fmt[ext][0]};base64,${b64}) format('${fmt[ext][1]}')}`;
   }).join('\n');
 }
 
@@ -89,8 +91,28 @@ const DESIGNS = {
     palette: { bg: '#111111', ink: '#FFFFFF', muted: '#A8A8A8', accent: '#C6FF3D', accentInk: '#111111', line: '#333333' },
     alt: { bg: '#C6FF3D', ink: '#111111', muted: '#33400F', accent: '#111111', accentInk: '#C6FF3D', line: '#111111' },
   },
+  pixel: {
+    k: 0.92,
+    palette: { bg: '#4A72D9', ink: '#FFFFFF', muted: '#F2F5FF', accent: '#F28FC8', accentInk: '#161618', line: '#4A72D9' },
+    alt: { bg: '#161618', ink: '#F6EDD9', muted: '#D8CFBB', accent: '#F28FC8', accentInk: '#161618', line: '#161618' },
+  },
 };
 const DESIGN_CSS = `
+.d-pixel .bar,.d-pixel .wm{display:none}
+.d-pixel .title,.d-pixel .num,.d-pixel .chip{font-family:'Pixel','Brand',ui-monospace,'Courier New',monospace;font-weight:500;letter-spacing:-.01em;line-height:1.02}
+.d-pixel .title{color:#F6EDD9}
+.d-pixel .kicker{font-family:ui-monospace,'Courier New',monospace;text-transform:none;letter-spacing:0;color:var(--muted)}
+.d-pixel .badge{border-radius:0;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+.d-pixel .text,.d-pixel .sub,.d-pixel .items li{font-weight:500}
+.d-pixel .text strong{color:#F6EDD9;background:rgba(0,0,0,.22);padding:0 8px}
+.d-pixel .items .dot{border-radius:0;background:var(--accent);color:var(--accentInk)}
+.d-pixel .btn{border-radius:0;font-weight:600}
+.d-pixel .foot{border-top:none;justify-content:center;position:relative}
+.d-pixel .foot .brand{position:absolute;left:0;font-weight:500;color:var(--muted)}
+.d-pixel .swipe{background:var(--accent);color:var(--accentInk);font-size:34px;font-weight:500;padding:6px 20px;letter-spacing:-.01em}
+.d-pixel .swipe::before{content:'{ '}.d-pixel .swipe::after{content:' }'}
+.d-pixel .foot>span:last-child:not(.swipe){background:var(--accent);color:var(--accentInk);font-size:34px;padding:6px 20px}
+`+`
 .d-minimal .bar,.d-minimal .badge,.d-minimal .wm{display:none}
 .d-minimal .body{gap:30px}
 .d-minimal .top{justify-content:flex-start}
