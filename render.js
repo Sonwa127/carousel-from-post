@@ -96,6 +96,16 @@ const DESIGNS = {
     palette: { bg: '#4A72D9', ink: '#FFFFFF', muted: '#F2F5FF', accent: '#F28FC8', accentInk: '#161618', line: '#4A72D9' },
     alt: { bg: '#161618', ink: '#F6EDD9', muted: '#D8CFBB', accent: '#F28FC8', accentInk: '#161618', line: '#161618' },
   },
+  sunset: {
+    k: 0.94,
+    palette: { bg: '#E4572E', ink: '#FFF4E6', muted: '#FFE3C7', accent: '#FFD27A', accentInk: '#3B1B3F', line: '#FFD27A' },
+    alt: { bg: '#3B1B3F', ink: '#FFF4E6', muted: '#E9CFE0', accent: '#FFD27A', accentInk: '#3B1B3F', line: '#6A3A6E' },
+  },
+  lilac: {
+    k: 0.92,
+    palette: { bg: '#CDB8F5', ink: '#1D1433', muted: '#3F3260', accent: '#C8F25C', accentInk: '#1D1433', line: '#1D1433' },
+    alt: { bg: '#1D1433', ink: '#F3ECFF', muted: '#C9B9EC', accent: '#C8F25C', accentInk: '#1D1433', line: '#46386B' },
+  },
   terminal: {
     k: 0.9,
     palette: { bg: '#0D1511', ink: '#E6F7EC', muted: '#8DB59D', accent: '#5CF2A0', accentInk: '#0D1511', line: '#23402F' },
@@ -115,6 +125,32 @@ const DESIGN_CSS = `
 .awards svg{color:var(--accent)}
 .awards .nm{font-size:46px;font-weight:500;line-height:1.1;letter-spacing:-.02em}
 .awards .sb{font-family:ui-monospace,'Courier New',monospace;font-size:28px;color:var(--muted);margin-top:4px}
+.d-sunset{background-image:radial-gradient(circle at 105% 108%,rgba(255,210,122,.55) 0 22%,rgba(255,210,122,.22) 22% 34%,transparent 34%)}
+.d-sunset .bar{height:14px;border-radius:0 8px 8px 0}
+.d-sunset .title,.d-sunset .quote,.d-sunset .num{font-weight:800;letter-spacing:-.03em;line-height:1.04}
+.d-sunset .kicker{background:var(--accent);color:var(--accentInk);align-self:flex-start;padding:6px 22px;border-radius:999px;letter-spacing:.06em}
+.d-sunset .badge{border-radius:50%}
+.d-sunset .items .dot{background:var(--accent);color:var(--accentInk)}
+.d-sunset .btn{border-radius:999px;font-weight:800}
+.d-sunset .text strong{background:var(--accent);color:var(--accentInk);padding:0 10px;border-radius:10px}
+.d-sunset .swipe{background:var(--accent);color:var(--accentInk);border-radius:999px;padding:8px 24px;font-weight:700}
+.d-sunset .foot{border-top:none}
+.d-sunset .wm{opacity:.12;color:var(--accentInk)}
+.d-sunset .stat .v,.d-sunset .awards .nm{color:var(--ink)}
+.d-sunset .note{background:#FFF4E6;color:#3B1B3F;border-radius:28px;transform:rotate(-1.5deg)}
+.d-lilac{border:0}
+.d-lilac .bar,.d-lilac .wm{display:none}
+.d-lilac .title,.d-lilac .quote,.d-lilac .num{font-weight:800;letter-spacing:-.035em;line-height:1.02}
+.d-lilac .kicker{background:var(--accent);color:var(--accentInk);align-self:flex-start;padding:6px 20px;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transform:rotate(-2deg);letter-spacing:.04em}
+.d-lilac .badge{border-radius:0;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);background:var(--accent);color:var(--accentInk)}
+.d-lilac .items .dot{border-radius:0;border:4px solid var(--ink);background:var(--accent);color:var(--accentInk);box-shadow:4px 4px 0 var(--ink)}
+.d-lilac .btn{border-radius:0;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);font-weight:800}
+.d-lilac .text strong{background:var(--accent);color:var(--accentInk);padding:0 8px}
+.d-lilac .foot{border-top:5px solid var(--ink)}
+.d-lilac .foot .brand,.d-lilac .foot{color:var(--ink)}
+.d-lilac .swipe{background:var(--accent);color:var(--accentInk);border:4px solid var(--ink);padding:4px 18px;transform:rotate(-2deg);font-weight:800}
+.d-lilac .note{background:#fff;border:6px solid var(--ink);box-shadow:12px 12px 0 var(--ink);transform:rotate(-1deg)}
+.d-lilac .stat .v{color:var(--ink)}
 .d-terminal{background-image:repeating-linear-gradient(0deg,rgba(92,242,160,.045) 0 2px,transparent 2px 6px)}
 .d-terminal .bar,.d-terminal .wm{display:none}
 .d-terminal .title,.d-terminal .num,.d-terminal .chip,.d-terminal .quote{font-family:'Pixel','Brand',ui-monospace,'Courier New',monospace;font-weight:500;letter-spacing:-.01em;line-height:1.05}
