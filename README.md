@@ -2,7 +2,7 @@
 
 Send a full post to a Telegram bot and get back Instagram and LinkedIn carousel slides. No AI is involved: a plain rule-based splitter cuts the post into slides, you edit them by replying in Telegram, and a headless browser renders the result.
 
-- Five designs (classic, minimal, cartoon, bold, pixel) and saved colour styles
+- Six designs (classic, minimal, cartoon, bold, pixel, terminal) and saved colour styles
 - Style recommender: send `style?` (or start a post with `style: auto`) and it suggests a design with the reason, using plain rules
 - Portrait, square and story sizes, plus a vector PDF for LinkedIn
 - Edit before rendering: change, delete, move or add slides, pick icons and colours

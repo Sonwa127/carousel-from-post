@@ -11,7 +11,7 @@ const NAMED = {
 };
 const ICON_NAMES = ['mail', 'folder', 'doc', 'calendar', 'clock', 'check', 'shield', 'receipt', 'coins', 'bell', 'users', 'chart', 'lock', 'sliders', 'search', 'chat', 'bolt', 'sync', 'target', 'phone', 'warning', 'scale', 'building', 'list', 'arrow'];
 const SIZE_NAMES = ['portrait', 'square', 'story'];
-const DESIGN_NAMES = ['classic', 'minimal', 'cartoon', 'bold', 'pixel'];
+const DESIGN_NAMES = ['classic', 'minimal', 'cartoon', 'bold', 'pixel', 'terminal'];
 const THEME_NAMES = ['dark', 'light', 'teal', 'sand', 'terracotta'];
 const TTL = 24 * 3600 * 1000;
 
@@ -29,7 +29,7 @@ const HELP = `<b>How to edit before rendering</b>
 <code>icon 3 bell</code> pick an icon (${ICON_NAMES.join(', ')})
 <code>bg beige</code> and <code>accent burnt orange</code> change colours (a name or #RRGGBB)
 <code>style?</code> (or <code>recommend</code>) suggests the best design for this post
-<code>design cartoon</code> change the whole look: classic, minimal, cartoon, bold or pixel (<code>theme reset</code> uses that design's own colours)
+<code>design cartoon</code> change the whole look: classic, minimal, cartoon, bold, pixel or terminal (<code>theme reset</code> uses that design's own colours)
 <code>style a</code> to <code>style f</code>, a style name, or <code>style random</code> (a sonwailabs default, b beigerose, c blushorange, d rosegold, e espresso, f terracotta)
 <code>sizes portrait square story</code> choose sizes (or <code>sizes all</code>)
 <code>cancel</code> drop this draft
@@ -84,15 +84,15 @@ function recommendDesigns(post) {
   const fun = /(!|\blol\b|\bfun\b|\bimagine\b|\bwhat if\b)/i.test(t);
   const how = /(^|\n)\s*(\d+[.)]|step\s*\d|[-•*])\s/i.test(t) || /\b(how to|steps?|checklist|framework)\b/i.test(t);
   const tech = /\b(n8n|api|agent|workflow|crm|automation|code|stack|build|built|launch)/i.test(t);
-  const sc = { classic: 2, minimal: 0, cartoon: 0, bold: 0, pixel: 0 };
-  const why = { classic: [], minimal: [], cartoon: [], bold: [], pixel: [] };
+  const sc = { classic: 2, minimal: 0, cartoon: 0, bold: 0, pixel: 0, terminal: 0 };
+  const why = { classic: [], minimal: [], cartoon: [], bold: [], pixel: [], terminal: [] };
   const add = (d, n, r) => { sc[d] += n; why[d].push(r); };
-  if (how) { add('classic', 3, 'it reads like steps or a how-to, which suits the clean numbered layout'); add('bold', 1, 'numbered points stand out in large type'); }
+  if (how) { add('classic', 3, 'it reads like steps or a how-to, which suits the clean numbered layout'); add('terminal', 2, 'steps look good as a command-line style list'); add('bold', 1, 'numbered points stand out in large type'); }
   if (stats >= 2) { add('pixel', 3, 'it has numbers worth showing big'); add('bold', 2, 'strong numbers hit hard in big caps'); }
   if (first > 0.04) { add('pixel', 2, 'it is a first-person story, and the pixel look feels personal'); add('minimal', 2, 'a calm first-person voice reads well with plenty of space'); }
   if (hot) { add('bold', 3, 'it is a strong opinion, which suits loud, high-contrast slides'); }
   if (fun) { add('cartoon', 3, 'the tone is playful'); }
-  if (tech) { add('pixel', 1, 'it is about building tech'); add('classic', 1, 'it is about a professional service'); }
+  if (tech) { add('terminal', 2, 'it is about automation and building, which suits the terminal look'); add('pixel', 1, 'it is about building tech'); add('classic', 1, 'it is about a professional service'); }
   if (words < 90 || avgLine < 9) { add('minimal', 2, 'it is short and punchy, so it can breathe'); add('bold', 1, 'short lines look good in big type'); }
   if (words > 220) { add('classic', 2, 'it is long, and the classic layout fits more text'); sc.cartoon -= 1; sc.bold -= 1; }
   const ranked = Object.keys(sc).sort((a, b) => sc[b] - sc[a]);
