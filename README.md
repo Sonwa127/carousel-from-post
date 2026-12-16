@@ -226,3 +226,7 @@ Any slide can use a photo as its background (shown in black and white with a dar
 - In Telegram: `photo 1 cover.jpg light` makes it bright. `photos` lists what is available, `photo 1 cover.jpg` sets slide 1's background, `photo 1 off` removes it.
 - Where photos live: `photos/` locally, or `/data/photos` in Docker (`PHOTOS_DIR` overrides). Copy one in with `docker cp me.jpg n8n-carousel-1:/data/photos/` (create the folder first with `docker exec n8n-carousel-1 mkdir -p /data/photos`). Files up to 8 MB; .jpg, .png and .webp.
 - Works in every design. Looks best on the cover, a story slide and the closing slide, as in the sample carousel.
+
+
+## Stickers
+A sticker is a cut-out picture (transparent PNG) placed on a slide with a white outline. Put the PNG in the photos folder, then send `sticker 1 name right` (left, right or center; add `big` or `small`). `sticker 1 off` removes it. In JSON: `"sticker": "name", "stickerPos": "r|l|c", "stickerSize": "big|small"`. It works together with photo backgrounds.

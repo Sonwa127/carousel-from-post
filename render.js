@@ -114,6 +114,10 @@ const DESIGNS = {
   },
 };
 const DESIGN_CSS = `
+.stk{position:absolute;bottom:160px;z-index:2;height:34%;width:auto;max-width:70%;object-fit:contain;filter:drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 6px 0 #fff) drop-shadow(0 -6px 0 #fff) drop-shadow(0 14px 22px rgba(0,0,0,.28))}
+.stk.r{right:40px}.stk.l{left:40px}.stk.c{left:50%;transform:translateX(-50%)}
+.stk.big{height:46%;max-width:80%}.stk.small{height:26%}
+.has-sticker .body{justify-content:flex-start;padding-top:20px}
 .ph{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.05)}
 .ph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,.62) 0%,rgba(10,10,12,.22) 45%,rgba(10,10,12,.7) 100%)}
 .has-photo-light .ph{filter:none}
@@ -280,6 +284,8 @@ function layout(s, i, n, meta) {
   const design = DESIGNS[dName];
   const own = design.palette && !meta.theme && !meta.colors && !s.colors;
   const photoUri = s.photo ? photos.dataUri(s.photo) : null;
+  const stkUri = s.sticker ? photos.dataUri(s.sticker) : null;
+  const stkCls = ['r','l','c'].includes(s.stickerPos) ? s.stickerPos : 'r';
   const lightPhoto = !!photoUri && s.photoStyle === 'light';
   const mini = (meta.design === 'minimal');
   const photoTheme = lightPhoto
@@ -334,11 +340,12 @@ function layout(s, i, n, meta) {
         ${s.title ? `<div class="title fit" data-max="${dm(108)}" data-min="${dm(56)}">${esc(s.title)}</div>` : ''}
         ${s.text ? `<div class="text fit" data-max="${dm(56)}" data-min="${dm(34)}">${rich(s.text)}</div>` : ''}`;
   }
-  return `<section class="slide d-${dName}${photoUri ? ' has-photo' : ''}${lightPhoto ? ' has-photo-light' : ''}" style="${vars}">
+  return `<section class="slide d-${dName}${photoUri ? ' has-photo' : ''}${lightPhoto ? ' has-photo-light' : ''}${stkUri ? ' has-sticker' : ''}" style="${vars}">
     ${photoUri ? `<div class="ph" style="background-image:url(${photoUri})"></div>` : ''}
     <div class="bar" style="width:${Math.round(((i + 1) / n) * 100)}%"></div>
     ${s.layout === 'quote' || s.layout === 'cover' || s.layout === 'cta' ? watermark : ''}
     <div class="body">${inner}</div>
+    ${stkUri ? `<img class="stk ${stkCls}${s.stickerSize === 'big' ? ' big' : s.stickerSize === 'small' ? ' small' : ''}" src="${stkUri}">` : ''}
     <div class="foot"><span class="brand">${brand}</span>${last ? `<span>${page}</span>` : `<span class="swipe">${page} &nbsp;Swipe &rarr;</span>`}</div>
   </section>`;
 }

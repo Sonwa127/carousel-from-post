@@ -27,6 +27,7 @@ const HELP = `<b>How to edit before rendering</b>
 <code>add after 3: stat Track record | 28,000+ = in volume ; 200 = users</code> big numbers
 <code>add after 3: note Quote text | Source</code> sticky-note quote
 <code>add after 3: awards Trophies | 1st place / Event name ; Grant / Programme</code> star list
+<code>sticker 1 name right</code> put a cut-out picture (transparent PNG) on a slide: left, right or center, add big or small (<code>sticker 1 off</code> removes it)
 <code>photo 1 name</code> use a photo from the photos folder as the background (add <code>light</code> for a bright version: <code>photo 1 name light</code>; <code>photo 1 off</code> removes it, <code>photos</code> lists them)
 <code>icon 3 bell</code> pick an icon (${ICON_NAMES.join(', ')})
 <code>bg beige</code> and <code>accent burnt orange</code> change colours (a name or #RRGGBB)
@@ -174,6 +175,15 @@ async function handleChat(b, deps) {
       const f = photos.find(m[2].replace(/\s+(light|dark)$/i, '').trim()); if (!f) return fail('I cannot find that photo. Send "photos" to see what is available.');
       sl[i].photo = f; if (light) sl[i].photoStyle = 'light'; else delete sl[i].photoStyle;
       return reply(`Slide ${i + 1} now has ${f} as its ${light ? 'light ' : ''}background.`);
+    }
+    if ((m = text.match(/^sticker\s+(\d+)\s+(.+)$/i))) {
+      const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
+      if (/^(off|none|remove)$/i.test(m[2].trim())) { delete sl[i].sticker; delete sl[i].stickerPos; delete sl[i].stickerSize; return reply(`Sticker removed from slide ${i + 1}.`); }
+      let rest = m[2].trim(), pos = null, size = null, w;
+      while ((w = rest.match(/\s+(left|right|center|big|small)$/i))) { const v = w[1].toLowerCase(); if (v === 'big' || v === 'small') size = size || v; else pos = pos || v; rest = rest.slice(0, w.index).trim(); }
+      const f = photos.find(rest); if (!f) return fail('I cannot find that sticker. Send "photos" to see what is available.');
+      sl[i].sticker = f; if (pos) sl[i].stickerPos = pos === 'center' ? 'c' : pos === 'left' ? 'l' : 'r'; if (size) sl[i].stickerSize = size;
+      return reply(`Slide ${i + 1} now has the sticker ${f}.`);
     }
     if ((m = low.match(/^delete\s+(\d+)$/))) {
       const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
