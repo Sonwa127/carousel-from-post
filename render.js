@@ -116,7 +116,8 @@ const DESIGNS = {
 const DESIGN_CSS = `
 .ph{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.05)}
 .ph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,.62) 0%,rgba(10,10,12,.22) 45%,rgba(10,10,12,.7) 100%)}
-.has-photo-light .ph::after{background:linear-gradient(180deg,rgba(250,250,247,.8) 0%,rgba(250,250,247,.5) 45%,rgba(250,250,247,.85) 100%)}
+.has-photo-light .ph{filter:none}
+.has-photo-light .ph::after{background:linear-gradient(180deg,rgba(250,250,247,.55) 0%,rgba(250,250,247,.2) 45%,rgba(250,250,247,.5) 100%)}
 .has-photo-light .foot{border-top-color:rgba(20,20,20,.25)}
 .has-photo .bar{background:#F28FC8}
 .has-photo .body{justify-content:flex-start;padding-top:20px}
