@@ -2,6 +2,7 @@
 // No AI: plain rules. server.js calls handleChat() and supplies split() and render().
 
 const fs = require('fs');
+const photos = require('./photos');
 const path = require('path');
 
 const NAMED = {
@@ -11,7 +12,7 @@ const NAMED = {
 };
 const ICON_NAMES = ['mail', 'folder', 'doc', 'calendar', 'clock', 'check', 'shield', 'receipt', 'coins', 'bell', 'users', 'chart', 'lock', 'sliders', 'search', 'chat', 'bolt', 'sync', 'target', 'phone', 'warning', 'scale', 'building', 'list', 'arrow'];
 const SIZE_NAMES = ['portrait', 'square', 'story'];
-const DESIGN_NAMES = ['classic', 'minimal', 'cartoon', 'bold'];
+const DESIGN_NAMES = ['classic', 'minimal', 'cartoon', 'bold', 'pixel', 'terminal', 'sunset', 'lilac'];
 const THEME_NAMES = ['dark', 'light', 'teal', 'sand', 'terracotta'];
 const TTL = 24 * 3600 * 1000;
 
@@ -23,9 +24,15 @@ const HELP = `<b>How to edit before rendering</b>
 <code>delete 4</code> remove slide 4
 <code>move 5 to 2</code> reorder
 <code>add after 3: Title | Body</code> insert a slide
+<code>add after 3: stat Track record | 28,000+ = in volume ; 200 = users</code> big numbers
+<code>add after 3: note Quote text | Source</code> sticky-note quote
+<code>add after 3: awards Trophies | 1st place / Event name ; Grant / Programme</code> star list
+<code>sticker 1 name right</code> put a cut-out picture (transparent PNG) on a slide: left, right or center, add big or small (<code>sticker 1 off</code> removes it)
+<code>photo 1 name</code> use a photo from the photos folder as the background (add <code>light</code> for a bright version: <code>photo 1 name light</code>; <code>photo 1 off</code> removes it, <code>photos</code> lists them)
 <code>icon 3 bell</code> pick an icon (${ICON_NAMES.join(', ')})
 <code>bg beige</code> and <code>accent burnt orange</code> change colours (a name or #RRGGBB)
-<code>design cartoon</code> change the whole look: classic, minimal, cartoon or bold (<code>theme reset</code> uses that design's own colours)
+<code>style?</code> (or <code>recommend</code>) suggests the best design for this post
+<code>design cartoon</code> change the whole look: classic, minimal, cartoon, bold, pixel, terminal, sunset or lilac (<code>theme reset</code> uses that design's own colours)
 <code>style a</code> to <code>style f</code>, a style name, or <code>style random</code> (a sonwailabs default, b beigerose, c blushorange, d rosegold, e espresso, f terracotta)
 <code>sizes portrait square story</code> choose sizes (or <code>sizes all</code>)
 <code>cancel</code> drop this draft
@@ -64,6 +71,41 @@ function makeCaption(post) {
   const tail = '\n\n' + tags.join(' ');
   if (body.length + tail.length > 2200) body = body.slice(0, 2200 - tail.length - 1).replace(/\s+\S*$/, '') + '…';
   return body + tail;
+}
+
+
+// ---------- design recommender (plain rules, no AI) ----------
+// Scores each design from simple signals in the post, then explains the top two.
+function recommendDesigns(post) {
+  const t = post.replace(/^\s*(style|design|sizes?|theme|bg|background|ink|text|muted|accent|line)\s*:.*$/gim, '').trim();
+  const words = t.split(/\s+/).filter(Boolean).length || 1;
+  const lines = t.split('\n').map((l) => l.trim()).filter(Boolean);
+  const avgLine = words / Math.max(lines.length, 1);
+  const stats = (t.match(/\d[\d,.]*\s*(%|x|k|hours?|hrs?|days?|weeks?|minutes?|clients?|leads?|users?)|[$£€₦]\s?\d/gi) || []).length;
+  const first = (t.match(/\b(i|i'm|i've|my|me)\b/gi) || []).length / words;
+  const hot = /\b(stop|never|myth|wrong|unpopular|truth|nobody|most (people|businesses)|not ready|mistake)/i.test(t);
+  const fun = /(!|\blol\b|\bfun\b|\bimagine\b|\bwhat if\b)/i.test(t);
+  const how = /(^|\n)\s*(\d+[.)]|step\s*\d|[-•*])\s/i.test(t) || /\b(how to|steps?|checklist|framework)\b/i.test(t);
+  const tech = /\b(n8n|api|agent|workflow|crm|automation|code|stack|build|built|launch)/i.test(t);
+  const sc = { classic: 2, minimal: 0, cartoon: 0, bold: 0, pixel: 0, terminal: 0, sunset: 0, lilac: 0 };
+  const why = { classic: [], minimal: [], cartoon: [], bold: [], pixel: [], terminal: [], sunset: [], lilac: [] };
+  const add = (d, n, r) => { sc[d] += n; why[d].push(r); };
+  if (how) { add('classic', 3, 'it reads like steps or a how-to, which suits the clean numbered layout'); add('terminal', 2, 'steps look good as a command-line style list'); add('bold', 1, 'numbered points stand out in large type'); }
+  if (stats >= 2) { add('pixel', 3, 'it has numbers worth showing big'); add('bold', 2, 'strong numbers hit hard in big caps'); }
+  if (first > 0.04) { add('pixel', 2, 'it is a first-person story, and the pixel look feels personal'); add('minimal', 2, 'a calm first-person voice reads well with plenty of space'); }
+  if (hot) { add('bold', 3, 'it is a strong opinion, which suits loud, high-contrast slides'); }
+  if (fun) { add('cartoon', 3, 'the tone is playful'); add('sunset', 2, 'a warm, friendly tone suits the sunset colours'); }
+  if (first > 0.03 && !tech) add('sunset', 2, 'a personal, warm story suits the sunset look');
+  if (how || stats >= 1) add('lilac', 2, 'clear points and numbers pop on the lilac sticker look');
+  if (tech) { add('terminal', 2, 'it is about automation and building, which suits the terminal look'); add('pixel', 1, 'it is about building tech'); add('classic', 1, 'it is about a professional service'); }
+  if (words < 90 || avgLine < 9) { add('minimal', 2, 'it is short and punchy, so it can breathe'); add('bold', 1, 'short lines look good in big type'); }
+  if (words > 220) { add('classic', 2, 'it is long, and the classic layout fits more text'); sc.cartoon -= 1; sc.bold -= 1; }
+  const ranked = Object.keys(sc).sort((a, b) => sc[b] - sc[a]);
+  return ranked.slice(0, 2).map((d) => ({ design: d, reason: why[d][0] || 'a safe, readable default' }));
+}
+function recommendText(post) {
+  const [a, b] = recommendDesigns(post);
+  return `<b>Style suggestion</b>\n1. <code>design ${a.design}</code>, because ${esc(a.reason)}.\n2. <code>design ${b.design}</code>, because ${esc(b.reason)}.\n\nReply with one of the commands above, or <code>ok</code> to render as it is.`;
 }
 
 // ---------- preview ----------
@@ -125,6 +167,24 @@ async function handleChat(b, deps) {
       };
     }
     const sl = d.slides.slides, meta = d.slides.meta;
+    if (low === 'photos') { const l = photos.list(); return { action: 'message', text: l.length ? '<b>Photos</b>\n' + l.map((f) => esc(f)).join('\n') + '\n\nUse <code>photo 1 name</code> to set one as slide 1\'s background.' : 'No photos yet. Add .jpg or .png files to the photos folder on the server.' }; }
+    if ((m = text.match(/^photo\s+(\d+)\s+(.+)$/i))) {
+      const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
+      if (/^(off|none|remove)$/i.test(m[2].trim())) { delete sl[i].photo; return reply(`Photo removed from slide ${i + 1}.`); }
+      const light = /\s+light$/i.test(m[2]);
+      const f = photos.find(m[2].replace(/\s+(light|dark)$/i, '').trim()); if (!f) return fail('I cannot find that photo. Send "photos" to see what is available.');
+      sl[i].photo = f; if (light) sl[i].photoStyle = 'light'; else delete sl[i].photoStyle;
+      return reply(`Slide ${i + 1} now has ${f} as its ${light ? 'light ' : ''}background.`);
+    }
+    if ((m = text.match(/^sticker\s+(\d+)\s+(.+)$/i))) {
+      const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
+      if (/^(off|none|remove)$/i.test(m[2].trim())) { delete sl[i].sticker; delete sl[i].stickerPos; delete sl[i].stickerSize; return reply(`Sticker removed from slide ${i + 1}.`); }
+      let rest = m[2].trim(), pos = null, size = null, w;
+      while ((w = rest.match(/\s+(left|right|center|big|small)$/i))) { const v = w[1].toLowerCase(); if (v === 'big' || v === 'small') size = size || v; else pos = pos || v; rest = rest.slice(0, w.index).trim(); }
+      const f = photos.find(rest); if (!f) return fail('I cannot find that sticker. Send "photos" to see what is available.');
+      sl[i].sticker = f; if (pos) sl[i].stickerPos = pos === 'center' ? 'c' : pos === 'left' ? 'l' : 'r'; if (size) sl[i].stickerSize = size;
+      return reply(`Slide ${i + 1} now has the sticker ${f}.`);
+    }
     if ((m = low.match(/^delete\s+(\d+)$/))) {
       const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
       if (sl.length === 1) return fail('You cannot delete the only slide.');
@@ -142,6 +202,17 @@ async function handleChat(b, deps) {
     if ((m = text.match(/^add\s+after\s+(\d+)\s*:\s*([\s\S]+)$/i))) {
       const i = num(m[1], sl.length); if (i < 0) return fail('There is no slide ' + m[1] + '.');
       if (sl.length >= 20) return fail('That is the maximum of 20 slides.');
+      const kind = m[2].match(/^(stat|note|awards)\s+([\s\S]+)$/i);
+      if (kind) {
+        const parts = kind[2].split('|').map((x) => x.trim());
+        const type = kind[1].toLowerCase();
+        let slide;
+        if (type === 'stat') slide = { layout: 'stat', title: parts[0], stats: parts.slice(1).join('|').split(/\s*;\s*/).filter(Boolean).map((x) => { const [v, ...l] = x.split('='); return { value: v.trim(), label: l.join('=').trim() }; }) };
+        else if (type === 'note') slide = { layout: 'note', text: parts[0], by: parts[1] || '' };
+        else slide = { layout: 'awards', title: parts[0], items: parts.slice(1).join('|').split(/\s*;\s*/).filter(Boolean).map((x) => x.replace(/\s*\/\s*/, ' | ')) };
+        sl.splice(i + 1, 0, slide);
+        return reply(`Added a ${type} slide after ${i + 1}.`);
+      }
       const [t, ...r] = m[2].split('|');
       sl.splice(i + 1, 0, { layout: 'content', title: t.trim(), text: r.join('|').trim() });
       return reply(`Added a slide after ${i + 1}.`);
@@ -151,6 +222,7 @@ async function handleChat(b, deps) {
       meta.colors = Object.assign({}, meta.colors, { [m[1] === 'accent' ? 'accent' : 'bg']: hex });
       return reply(`${m[1] === 'accent' ? 'Accent' : 'Background'} set.`);
     }
+    if (/^(style\s*\?|styles?\s+(help|suggest|recommend)|recommend|suggest|which style\??)$/.test(low)) return { action: 'message', text: recommendText(d.post) };
     if ((m = low.match(/^design\s+([a-z]+)$/))) {
       if (!DESIGN_NAMES.includes(m[1])) return fail('Designs: ' + DESIGN_NAMES.join(', '));
       meta.design = m[1]; return reply('Design set to ' + m[1] + '.');
@@ -185,7 +257,9 @@ async function handleChat(b, deps) {
   // A new post.
   const { slides, notes } = await deps.split(text);
   d = { post: text, slides, notes, styleName: (text.match(/^\s*style\s*:\s*(\S+)/im) || [])[1] || null };
-  return reply('Here is how I split your post.');
+  const wantsAuto = /^\s*(style|design)\s*:\s*(auto|\?|recommend)\s*$/im.test(text);
+  if (wantsAuto) { const top = recommendDesigns(text)[0]; d.slides.meta = Object.assign({}, d.slides.meta, { design: top.design }); d.styleName = null; return reply(`Here is how I split your post. I picked the ${top.design} design because ${top.reason}. Send <code>style?</code> for another option.`); }
+  return reply('Here is how I split your post. Not sure about the look? Send <code>style?</code> for a suggestion.');
 }
 
-module.exports = { handleChat, makeStore, makeCaption, esc };
+module.exports = { handleChat, makeStore, makeCaption, esc, recommendDesigns };

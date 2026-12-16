@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const { pickIcon, svg } = require('./icons');
+const photos = require('./photos');
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf('--' + name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
@@ -30,6 +31,7 @@ const esc = (s) => String(s == null ? '' : s)
 const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
 // Fonts: files in ./fonts named like Brand-400.otf, Brand-700.woff2 are embedded automatically (.woff2, .otf or .ttf).
+// The pixel design looks for Pixel-500.ttf (Pixelify Sans, OFL) and falls back to a monospace font without it.
 function fontFaces() {
   const dir = path.join(__dirname, 'fonts');
   if (!fs.existsSync(dir)) return '';
@@ -38,8 +40,9 @@ function fontFaces() {
     const ext = path.extname(f).toLowerCase();
     const m = f.match(/-(\d{3})\.[a-z0-9]+$/i);
     const weight = m ? m[1] : '400';
+    const family = (f.match(/^([A-Za-z]+)-/) || [])[1] || 'Brand'; // Brand-700.otf -> 'Brand', Pixel-500.ttf -> 'Pixel'
     const b64 = fs.readFileSync(path.join(dir, f)).toString('base64');
-    return `@font-face{font-family:'Brand';font-weight:${weight};src:url(data:${fmt[ext][0]};base64,${b64}) format('${fmt[ext][1]}')}`;
+    return `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:${fmt[ext][0]};base64,${b64}) format('${fmt[ext][1]}')}`;
   }).join('\n');
 }
 
@@ -89,8 +92,113 @@ const DESIGNS = {
     palette: { bg: '#111111', ink: '#FFFFFF', muted: '#A8A8A8', accent: '#C6FF3D', accentInk: '#111111', line: '#333333' },
     alt: { bg: '#C6FF3D', ink: '#111111', muted: '#33400F', accent: '#111111', accentInk: '#C6FF3D', line: '#111111' },
   },
+  pixel: {
+    k: 0.92,
+    palette: { bg: '#4A72D9', ink: '#FFFFFF', muted: '#F2F5FF', accent: '#F28FC8', accentInk: '#161618', line: '#4A72D9' },
+    alt: { bg: '#161618', ink: '#F6EDD9', muted: '#D8CFBB', accent: '#F28FC8', accentInk: '#161618', line: '#161618' },
+  },
+  sunset: {
+    k: 0.94,
+    palette: { bg: '#E4572E', ink: '#FFF4E6', muted: '#FFE3C7', accent: '#FFD27A', accentInk: '#3B1B3F', line: '#FFD27A' },
+    alt: { bg: '#3B1B3F', ink: '#FFF4E6', muted: '#E9CFE0', accent: '#FFD27A', accentInk: '#3B1B3F', line: '#6A3A6E' },
+  },
+  lilac: {
+    k: 0.92,
+    palette: { bg: '#CDB8F5', ink: '#1D1433', muted: '#3F3260', accent: '#C8F25C', accentInk: '#1D1433', line: '#1D1433' },
+    alt: { bg: '#1D1433', ink: '#F3ECFF', muted: '#C9B9EC', accent: '#C8F25C', accentInk: '#1D1433', line: '#46386B' },
+  },
+  terminal: {
+    k: 0.9,
+    palette: { bg: '#0D1511', ink: '#E6F7EC', muted: '#8DB59D', accent: '#5CF2A0', accentInk: '#0D1511', line: '#23402F' },
+    alt: { bg: '#5CF2A0', ink: '#0D1511', muted: '#1F4A33', accent: '#0D1511', accentInk: '#5CF2A0', line: '#0D1511' },
+  },
 };
 const DESIGN_CSS = `
+.stk{position:absolute;bottom:160px;z-index:2;height:34%;width:auto;max-width:70%;object-fit:contain;filter:drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 6px 0 #fff) drop-shadow(0 -6px 0 #fff) drop-shadow(0 14px 22px rgba(0,0,0,.28))}
+.stk.r{right:40px}.stk.l{left:40px}.stk.c{left:50%;transform:translateX(-50%)}
+.stk.big{height:46%;max-width:80%}.stk.small{height:26%}
+.has-sticker .body{justify-content:flex-start;padding-top:20px}
+.ph{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;filter:grayscale(1) contrast(1.05)}
+.ph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,12,.62) 0%,rgba(10,10,12,.22) 45%,rgba(10,10,12,.7) 100%)}
+.has-photo-light .ph{filter:none}
+.has-photo-light .ph::after{background:linear-gradient(180deg,rgba(250,250,247,.55) 0%,rgba(250,250,247,.2) 45%,rgba(250,250,247,.5) 100%)}
+.has-photo-light .foot{border-top-color:rgba(20,20,20,.25)}
+.has-photo .bar{background:#F28FC8}
+.has-photo .body{justify-content:flex-start;padding-top:20px}
+.has-photo .wm{display:none}
+.has-photo .foot{border-top-color:rgba(246,237,217,.35)}
+.stats{display:flex;flex-direction:column;gap:34px}
+.stat .v{font-family:'Pixel','Brand',ui-monospace,monospace;font-weight:500;font-size:150px;line-height:1;letter-spacing:-.02em;color:var(--ink)}
+.stat .l{font-size:40px;color:var(--muted);margin-top:6px}
+.note{align-self:flex-start;background:#F6EDD9;color:#161618;padding:56px 56px 48px;transform:rotate(-2deg);box-shadow:0 14px 30px rgba(0,0,0,.3);max-width:860px}
+.note .q{font-size:60px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
+.note .src{font-family:ui-monospace,'Courier New',monospace;font-size:28px;color:#5a5448;margin-top:28px}
+.note .qm{color:#F28FC8;font-size:120px;line-height:.6;height:60px;font-weight:700}
+.awards{list-style:none;display:flex;flex-direction:column;gap:30px}
+.awards li{display:grid;grid-template-columns:64px 1fr;gap:26px;align-items:center}
+.awards svg{color:var(--accent)}
+.awards .nm{font-size:46px;font-weight:500;line-height:1.1;letter-spacing:-.02em}
+.awards .sb{font-family:ui-monospace,'Courier New',monospace;font-size:28px;color:var(--muted);margin-top:4px}
+.d-sunset{background-image:radial-gradient(circle at 105% 108%,rgba(255,210,122,.55) 0 22%,rgba(255,210,122,.22) 22% 34%,transparent 34%)}
+.d-sunset .bar{height:14px;border-radius:0 8px 8px 0}
+.d-sunset .title,.d-sunset .quote,.d-sunset .num{font-weight:800;letter-spacing:-.03em;line-height:1.04}
+.d-sunset .kicker{background:var(--accent);color:var(--accentInk);align-self:flex-start;padding:6px 22px;border-radius:999px;letter-spacing:.06em}
+.d-sunset .badge{border-radius:50%}
+.d-sunset .items .dot{background:var(--accent);color:var(--accentInk)}
+.d-sunset .btn{border-radius:999px;font-weight:800}
+.d-sunset .text strong{background:var(--accent);color:var(--accentInk);padding:0 10px;border-radius:10px}
+.d-sunset .swipe{background:var(--accent);color:var(--accentInk);border-radius:999px;padding:8px 24px;font-weight:700}
+.d-sunset .foot{border-top:none}
+.d-sunset .wm{opacity:.12;color:var(--accentInk)}
+.d-sunset .stat .v,.d-sunset .awards .nm{color:var(--ink)}
+.d-sunset .note{background:#FFF4E6;color:#3B1B3F;border-radius:28px;transform:rotate(-1.5deg)}
+.d-lilac{border:0}
+.d-lilac .bar,.d-lilac .wm{display:none}
+.d-lilac .title,.d-lilac .quote,.d-lilac .num{font-weight:800;letter-spacing:-.035em;line-height:1.02}
+.d-lilac .kicker{background:var(--accent);color:var(--accentInk);align-self:flex-start;padding:6px 20px;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transform:rotate(-2deg);letter-spacing:.04em}
+.d-lilac .badge{border-radius:0;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);background:var(--accent);color:var(--accentInk)}
+.d-lilac .items .dot{border-radius:0;border:4px solid var(--ink);background:var(--accent);color:var(--accentInk);box-shadow:4px 4px 0 var(--ink)}
+.d-lilac .btn{border-radius:0;border:5px solid var(--ink);box-shadow:8px 8px 0 var(--ink);font-weight:800}
+.d-lilac .text strong{background:var(--accent);color:var(--accentInk);padding:0 8px}
+.d-lilac .foot{border-top:5px solid var(--ink)}
+.d-lilac .foot .brand,.d-lilac .foot{color:var(--ink)}
+.d-lilac .swipe{background:var(--accent);color:var(--accentInk);border:4px solid var(--ink);padding:4px 18px;transform:rotate(-2deg);font-weight:800}
+.d-lilac .note{background:#fff;border:6px solid var(--ink);box-shadow:12px 12px 0 var(--ink);transform:rotate(-1deg)}
+.d-lilac .stat .v{color:var(--ink)}
+.d-terminal{background-image:repeating-linear-gradient(0deg,rgba(92,242,160,.045) 0 2px,transparent 2px 6px)}
+.d-terminal .bar,.d-terminal .wm{display:none}
+.d-terminal .title,.d-terminal .num,.d-terminal .chip,.d-terminal .quote{font-family:'Pixel','Brand',ui-monospace,'Courier New',monospace;font-weight:500;letter-spacing:-.01em;line-height:1.05}
+.d-terminal .title::before{content:'> ';color:var(--accent)}
+.d-terminal .kicker,.d-terminal .text,.d-terminal .sub,.d-terminal .items li,.d-terminal .by,.d-terminal .btn,.d-terminal .foot{font-family:ui-monospace,'Courier New',monospace}
+.d-terminal .kicker{text-transform:none;letter-spacing:0;color:var(--accent)}
+.d-terminal .kicker::before{content:'$ '}
+.d-terminal .text,.d-terminal .items li{font-weight:400}
+.d-terminal .text strong{color:var(--accent);background:none}
+.d-terminal .badge{border-radius:0;background:transparent;color:var(--accent);border:4px solid var(--accent)}
+.d-terminal .items .dot{border-radius:0;background:transparent;color:var(--accent);border:3px solid var(--accent);font-family:ui-monospace,monospace}
+.d-terminal .btn{border-radius:0;font-weight:700;box-shadow:8px 8px 0 rgba(92,242,160,.3)}
+.d-terminal .mark{color:var(--accent);font-family:ui-monospace,monospace}
+.d-terminal .foot{border-top:3px dashed var(--line);color:var(--muted)}
+.d-terminal .swipe{color:var(--accent);font-weight:700}
+.d-terminal .stat .v,.d-terminal .awards .nm{color:var(--accent)}
+.d-terminal .note{background:#E6F7EC;border:4px solid var(--accent);transform:none}
+.d-pixel .bar,.d-pixel .wm{display:none}
+.d-pixel .title,.d-pixel .num,.d-pixel .chip{font-family:'Pixel','Brand',ui-monospace,'Courier New',monospace;font-weight:500;letter-spacing:-.01em;line-height:1.02}
+.d-pixel .title{color:#F6EDD9}
+.d-pixel.has-photo-light .title,.d-pixel.has-photo-light .stat .v{color:var(--ink)}
+.d-pixel.has-photo-light .text strong{color:var(--ink);background:rgba(184,50,111,.18)}
+.d-pixel .kicker{font-family:ui-monospace,'Courier New',monospace;text-transform:none;letter-spacing:0;color:var(--muted)}
+.d-pixel .badge{border-radius:0;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+.d-pixel .text,.d-pixel .sub,.d-pixel .items li{font-weight:500}
+.d-pixel .text strong{color:#F6EDD9;background:rgba(0,0,0,.22);padding:0 8px}
+.d-pixel .items .dot{border-radius:0;background:var(--accent);color:var(--accentInk)}
+.d-pixel .btn{border-radius:0;font-weight:600}
+.d-pixel .foot{border-top:none;justify-content:center;position:relative}
+.d-pixel .foot .brand{position:absolute;left:0;font-weight:500;color:var(--muted)}
+.d-pixel .swipe{background:var(--accent);color:var(--accentInk);font-size:34px;font-weight:500;padding:6px 20px;letter-spacing:-.01em}
+.d-pixel .swipe::before{content:'{ '}.d-pixel .swipe::after{content:' }'}
+.d-pixel .foot>span:last-child:not(.swipe){background:var(--accent);color:var(--accentInk);font-size:34px;padding:6px 20px}
+`+`
 .d-minimal .bar,.d-minimal .badge,.d-minimal .wm{display:none}
 .d-minimal .body{gap:30px}
 .d-minimal .top{justify-content:flex-start}
@@ -175,7 +283,15 @@ function layout(s, i, n, meta) {
   const dName = DESIGNS[meta.design] ? meta.design : 'classic';
   const design = DESIGNS[dName];
   const own = design.palette && !meta.theme && !meta.colors && !s.colors;
-  const theme = own ? resolveTheme('dark', s.theme ? (design.alt || design.palette) : design.palette) : resolveTheme(s.theme || meta.theme || 'dark', meta.colors, s.colors);
+  const photoUri = s.photo ? photos.dataUri(s.photo) : null;
+  const stkUri = s.sticker ? photos.dataUri(s.sticker) : null;
+  const stkCls = ['r','l','c'].includes(s.stickerPos) ? s.stickerPos : 'r';
+  const lightPhoto = !!photoUri && s.photoStyle === 'light';
+  const mini = (meta.design === 'minimal');
+  const photoTheme = lightPhoto
+    ? { bg: '#FAFAF7', ink: '#141414', muted: '#3A3A38', accent: mini ? '#141414' : '#B8326F', accentInk: '#FFFFFF', line: '#141414' }
+    : { bg: '#161618', ink: '#F6EDD9', muted: '#E4DAC4', accent: mini ? '#FFFFFF' : '#F28FC8', accentInk: '#161618', line: '#F6EDD9' };
+  const theme = photoUri ? photoTheme : own ? resolveTheme('dark', s.theme ? (design.alt || design.palette) : design.palette) : resolveTheme(s.theme || meta.theme || 'dark', meta.colors, s.colors);
   const K = design.k;
   const dm = (v) => Math.round(v * K);
   const vars = `--bg:${theme.bg};--ink:${theme.ink};--muted:${theme.muted};--accent:${theme.accent};--accentInk:${theme.accentInk};--line:${theme.line}`;
@@ -203,6 +319,17 @@ function layout(s, i, n, meta) {
         <div class="quote fit" data-max="${dm(76)}" data-min="${dm(44)}">${esc(s.text)}</div>
         ${s.by ? `<div class="by">${esc(s.by)}</div>` : ''}`;
       break;
+    case 'stat':
+      inner = `${s.title ? `<div class="title fit" data-max="${dm(96)}" data-min="${dm(52)}">${esc(s.title)}</div>` : ''}
+        <div class="stats">${(s.stats || []).slice(0, 3).map((t) => `<div class="stat"><div class="v">${esc(t.value)}</div><div class="l">${esc(t.label || '')}</div></div>`).join('')}</div>`;
+      break;
+    case 'note':
+      inner = `<div class="note"><div class="qm">&ldquo;</div><div class="q fit" data-max="${dm(60)}" data-min="${dm(36)}">${esc(s.text)}</div>${s.by ? `<div class="src">${esc(s.by)}</div>` : ''}</div>`;
+      break;
+    case 'awards':
+      inner = `${s.title ? `<div class="title fit" data-max="${dm(96)}" data-min="${dm(52)}">${esc(s.title)}</div>` : ''}
+        <ul class="awards">${(s.items || []).slice(0, 6).map((it) => { const [a, b] = String(it).split('|'); return `<li>${svg('star', 56)}<div><div class="nm">${esc((a || '').trim())}</div>${b ? `<div class="sb">${esc(b.trim())}</div>` : ''}</div></li>`; }).join('')}</ul>`;
+      break;
     case 'cta':
       inner = `${badge()}<div class="title fit" data-max="${dm(96)}" data-min="${dm(56)}">${esc(s.title)}</div>
         ${s.text ? `<div class="text fit" data-max="${dm(56)}" data-min="${dm(34)}">${rich(s.text)}</div>` : ''}
@@ -213,10 +340,12 @@ function layout(s, i, n, meta) {
         ${s.title ? `<div class="title fit" data-max="${dm(108)}" data-min="${dm(56)}">${esc(s.title)}</div>` : ''}
         ${s.text ? `<div class="text fit" data-max="${dm(56)}" data-min="${dm(34)}">${rich(s.text)}</div>` : ''}`;
   }
-  return `<section class="slide d-${dName}" style="${vars}">
+  return `<section class="slide d-${dName}${photoUri ? ' has-photo' : ''}${lightPhoto ? ' has-photo-light' : ''}${stkUri ? ' has-sticker' : ''}" style="${vars}">
+    ${photoUri ? `<div class="ph" style="background-image:url(${photoUri})"></div>` : ''}
     <div class="bar" style="width:${Math.round(((i + 1) / n) * 100)}%"></div>
     ${s.layout === 'quote' || s.layout === 'cover' || s.layout === 'cta' ? watermark : ''}
     <div class="body">${inner}</div>
+    ${stkUri ? `<img class="stk ${stkCls}${s.stickerSize === 'big' ? ' big' : s.stickerSize === 'small' ? ' small' : ''}" src="${stkUri}">` : ''}
     <div class="foot"><span class="brand">${brand}</span>${last ? `<span>${page}</span>` : `<span class="swipe">${page} &nbsp;Swipe &rarr;</span>`}</div>
   </section>`;
 }

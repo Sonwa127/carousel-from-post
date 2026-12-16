@@ -2,7 +2,8 @@
 
 Send a full post to a Telegram bot and get back Instagram and LinkedIn carousel slides. No AI is involved: a plain rule-based splitter cuts the post into slides, you edit them by replying in Telegram, and a headless browser renders the result.
 
-- Four designs (classic, minimal, cartoon, bold) and saved colour styles
+- Eight designs (classic, minimal, cartoon, bold, pixel, terminal, sunset, lilac) and saved colour styles
+- Style recommender: send `style?` (or start a post with `style: auto`) and it suggests a design with the reason, using plain rules
 - Portrait, square and story sizes, plus a vector PDF for LinkedIn
 - Edit before rendering: change, delete, move or add slides, pick icons and colours
 - Caption with hashtags, and a history log in n8n
@@ -202,3 +203,30 @@ Put `design: minimal` (or `cartoon`, `bold`, `classic`) at the top of a post, or
 - `bold`: black with lime, big uppercase type, square blocks.
 
 With no colours chosen, each design uses its own palette. If a style or colour lines are set, those colours are kept and only the look changes. Send `theme reset` to go back to the design's own colours.
+
+
+## Pixel design
+
+Blue and near-black slides, a pink `{ swipe }` tag, pixel headlines. The pixel lettering is Pixelify Sans (SIL OFL), included as `fonts/Pixel-500.ttf`. If the file is removed, headlines fall back to the Brand font. Use it with `design: pixel` in a post, `design pixel` in Telegram, or `style: auto` to let the recommender choose.
+
+## Extra slide types
+
+Add them in Telegram with `add after N:`
+- `stat Track record | 28,000+ = in volume ; 200 = users` big numbers (up to 3)
+- `note Quote text | Source` sticky-note quote
+- `awards Wins | 1st place / Event ; Grant / Programme` star list (up to 6)
+
+In `slides.json` they are layouts `stat` (`stats: [{value,label}]`), `note` (`text`, `by`) and `awards` (`items: ["Name | sub"]`).
+
+## Photo backgrounds
+
+Any slide can use a photo as its background (shown in black and white with a dark overlay so text stays readable).
+- In `slides.json`: `"photo": "cover.jpg"` on a slide.
+- Add `"photoStyle": "light"` for a bright photo with dark text.
+- In Telegram: `photo 1 cover.jpg light` makes it bright. `photos` lists what is available, `photo 1 cover.jpg` sets slide 1's background, `photo 1 off` removes it.
+- Where photos live: `photos/` locally, or `/data/photos` in Docker (`PHOTOS_DIR` overrides). Copy one in with `docker cp me.jpg n8n-carousel-1:/data/photos/` (create the folder first with `docker exec n8n-carousel-1 mkdir -p /data/photos`). Files up to 8 MB; .jpg, .png and .webp.
+- Works in every design. Looks best on the cover, a story slide and the closing slide, as in the sample carousel.
+
+
+## Stickers
+A sticker is a cut-out picture (transparent PNG) placed on a slide with a white outline. Put the PNG in the photos folder, then send `sticker 1 name right` (left, right or center; add `big` or `small`). `sticker 1 off` removes it. In JSON: `"sticker": "name", "stickerPos": "r|l|c", "stickerSize": "big|small"`. It works together with photo backgrounds.
