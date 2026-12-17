@@ -184,13 +184,13 @@ const DESIGN_CSS = `
 .d-terminal .note{background:#E6F7EC;border:4px solid var(--accent);transform:none}
 .d-pixel .bar,.d-pixel .wm{display:none}
 .d-pixel .title,.d-pixel .num,.d-pixel .chip{font-family:'Pixel','Brand',ui-monospace,'Courier New',monospace;font-weight:500;letter-spacing:-.01em;line-height:1.02}
-.d-pixel .title{color:#F6EDD9}
+.d-pixel .title{color:var(--ink)}
 .d-pixel.has-photo-light .title,.d-pixel.has-photo-light .stat .v{color:var(--ink)}
 .d-pixel.has-photo-light .text strong{color:var(--ink);background:rgba(184,50,111,.18)}
 .d-pixel .kicker{font-family:ui-monospace,'Courier New',monospace;text-transform:none;letter-spacing:0;color:var(--muted)}
 .d-pixel .badge{border-radius:0;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
 .d-pixel .text,.d-pixel .sub,.d-pixel .items li{font-weight:500}
-.d-pixel .text strong{color:#F6EDD9;background:rgba(0,0,0,.22);padding:0 8px}
+.d-pixel .text strong{color:var(--ink);background:color-mix(in srgb,var(--ink) 16%,transparent);padding:0 8px}
 .d-pixel .items .dot{border-radius:0;background:var(--accent);color:var(--accentInk)}
 .d-pixel .btn{border-radius:0;font-weight:600}
 .d-pixel .foot{border-top:none;justify-content:center;position:relative}
